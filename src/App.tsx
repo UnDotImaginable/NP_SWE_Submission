@@ -11,14 +11,24 @@ function App() {
 
       <div id='body'>
 
-        <div className="panel">
-          <p>hello</p>
-
+        <div className='panel'>
+          <div className='panel-header'>Backlog</div>
+          <div className='panel-content'>
+            {/* cards go here */}
+          </div>
         </div>
-        <div className='panel'></div>
-        <div className='panel'></div>
-        <div className='panel'></div>
-        <div className='panel'></div>
+
+        <div className='panel'>
+          <div className='panel-header'>In Progress</div>
+          <div className='panel-content'>
+          </div>
+        </div>
+
+        <div className='panel'>
+          <div className='panel-header'>Done</div>
+          <div className='panel-content'>
+          </div>
+        </div>
 
       </div>
 

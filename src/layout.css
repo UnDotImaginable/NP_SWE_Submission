@@ -50,6 +50,38 @@ html, body, #root {
     min-height: 0;
     overflow-y: auto;
 
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.panel {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+
+    background-color: white;
+    border-radius: 8px;
+    min-width: 250px;
+
+    min-height: 0; /* important */
+}
+
+/* Header stays fixed */
+.panel-header {
+    flex-shrink: 0;       
+    padding: 10px;
+    font-weight: bold;
+    border-bottom: 1px solid #ccc;
+    border: 2px solid red;
+}
+
+/* Content scrolls */
+.panel-content {
+    flex: 1;
+    overflow-y: auto;     
+    min-height: 0;        
+    padding: 10px;
 }
 
 
