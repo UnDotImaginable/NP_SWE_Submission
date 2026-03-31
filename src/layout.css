@@ -1,0 +1,56 @@
+html, body, #root {
+    height: 100%;
+    margin: 0;
+}
+
+#genesis {
+    display: flex;
+    flex-direction: column;
+    padding: 15px;
+    gap: 12px;
+
+    height: 100%; 
+    box-sizing: border-box;
+}
+
+#topbar {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px;
+    background-color: lightblue;
+}
+
+/* Layout direction */
+#body {    
+    padding: 20px;
+    flex-grow: 1;     
+    overflow-x: auto;
+    background-color: lightgreen;
+
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 12px;
+
+    min-height: 0;
+
+    
+}
+
+/* how space is divided */
+.panel {
+    display: flex;
+    flex-direction: column; 
+    background-color: white;    
+    flex: 1;
+    border-radius: 8px;
+    min-width: 250px;
+    min-height: 0;
+    overflow-y: auto;
+
+}
+
+
+
