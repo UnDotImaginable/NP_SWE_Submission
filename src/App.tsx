@@ -37,9 +37,7 @@ function Droppable({id, title, children}: {id: string; title: string; children?:
 
 
 
-function App() {
-  const [isDropped, setIsDropped] = useState(false);
-  
+function App() {  
   const columns = [
     { id: 'backlog', title: 'Backlog' },
     { id: 'todo', title: 'To Do' },
@@ -51,11 +49,30 @@ function App() {
   // Made stateful so that the card can be re-rendered.
   const [tasks, setTasks] = useState([
     {id: 'task-1', status: 'backlog', heading: 'Clean your room, man!', description: 'Seriously. It\'s disgusting.'},
-    {id: 'task-2', status: 'backlog', heading: 'Clean your room, man!', description: 'Seriously. It\'s disgusting.'},
+    {id: 'task-2', status: 'backlog', heading: 'Clean your room, man!', description: '  Lorem ipsum dolor sit amet consectetur adipisicing elit. Vitae nisi necessitatibus esse placeat quasi neque, velit, molestiae consequatur minus nobis molestias aspernatur? Aliquam non dolor nesciunt quaerat aliquid! Eligendi, ullam?'},
   ]);
 
+
   return (
-    <DragDropProvider>
+    <DragDropProvider
+
+        onDragEnd={(event) => {
+          const { source, target } = event.operation;
+
+          if (target) {
+            const taskId = source?.id; // could be null
+            const newStatus = String(target.id); // needs explicit casting (for Typescript)
+
+            setTasks((prevTasks) =>
+              prevTasks.map((task) =>
+                task.id === taskId ? { ...task, status: newStatus } : task
+              )
+            );
+          }
+        }}
+    >
+
+
     <div id='genesis' style={{backgroundColor: "#878db0"}}>
       <div id='topbar'>
         <button style={{padding: "4px"}}>Add</button>
