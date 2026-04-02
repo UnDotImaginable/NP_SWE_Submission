@@ -12,18 +12,39 @@ interface Task {
   user_id: string;
   created_at: string;
   description: string;
+  tags: string[];
 }
 
 
 // Draggable elements will be our cards
-function Draggable({id, cardTitle, cardBody}: {id: string; cardTitle: string; cardBody: string}) {
+function Draggable({id, cardTitle, cardBody, tags, onDelete}: {id: string; cardTitle: string; cardBody: string; tags?: string[]; onDelete: (id: string) => void}) {
     const {ref} = useDraggable({
       id,
     });
 
     return (
         <div ref={ref} className='card'>
+            <div className="card-tags">
+                {tags?.map(tag => (
+                    <span key={tag} className="tag-pill">[{tag}]  </span>
+                ))}
+            </div>
+
             <h3>{cardTitle}</h3>
+
+            <button
+              onClick={() => onDelete(id)}
+              style={{
+                marginBottom: '5px',
+                backgroundColor: 'red',
+                color: 'white',
+                border: 'none',
+                padding: '4px',
+                cursor: 'pointer'
+              }}
+            >
+              Delete
+            </button>
             <details>
                 <summary>Show More</summary>
                 <p>{cardBody}</p>
@@ -46,9 +67,18 @@ function Droppable({id, title, children}: {id: string; title: string; children?:
     );
 }
 
-function AddTaskModal({ onSave, onClose }: { onSave: (title: string, desc: string) => void, onClose: () => void }) {
+function AddTaskModal({ onSave, onClose }: { onSave: (title: string, desc: string, tags: string[]) => void, onClose: () => void }) {
   const [title, setTitle] = useState('');
   const [desc, setDesc] = useState('');
+  const [tagInput, setTagInput] = useState('');
+  const [tags, setTags] = useState<string[]>([]);
+
+  const addTag = () => {
+    if (tagInput.trim() && !tags.includes(tagInput.trim())) { // if the tag exists and isn't already present...
+      setTags([...tags, tagInput.trim()]);
+      setTagInput('');
+    }
+  };
 
   return (
     <div className="modal-overlay">
@@ -56,14 +86,28 @@ function AddTaskModal({ onSave, onClose }: { onSave: (title: string, desc: strin
         <h2>Add New Task</h2>
         <input placeholder="Task Title" value={title} onChange={(e) => setTitle(e.target.value)} />
         <textarea placeholder="Description" value={desc} onChange={(e) => setDesc(e.target.value)} />
+        
+        <div className="tag-section">
+          <input 
+            placeholder="Add a tag and press Add" 
+            value={tagInput} 
+            onChange={(e) => setTagInput(e.target.value)} 
+          />
+          <button type="button" onClick={addTag}>Add Tag</button>
+          <div className="tag-list">
+            {tags.map(tag => <span key={tag} className="tag-pill">{tag}</span>)}
+          </div>
+        </div>
+
         <div className="modal-actions">
-          <button style={{marginRight: '10px', padding: '5px'}} onClick={() => onSave(title, desc)}>Save Task</button>
+          <button style={{marginRight: '10px', padding: '5px'}} onClick={() => onSave(title, desc, tags)}>Save Task</button>
           <button style={{marginRight: '10px', padding: '5px'}} onClick={onClose}>Cancel</button>
         </div>
       </div>
     </div>
   );
 }
+
 
 
 function App() {  
@@ -75,11 +119,25 @@ function App() {
     { id: 'done', title: 'Done' }
   ];
 
+  const handleDeleteTask = async (taskId: string) => {
+    setTasks((prevTasks) => prevTasks.filter((task) => task.id !== taskId));
+
+    const { error } = await supabase
+      .from('tasks')
+      .delete()
+      .eq('id', taskId);
+
+    if (error) {
+      console.error("Failed to delete task:", error);
+    }
+  };
+
 
 
   // Made stateful so that the card can be re-rendered.
   const [tasks, setTasks] = useState<Task[]>([]);
 
+  const [searchQuery, setSearchQuery] = useState('');
 
 
   const [userId, setUserId] = useState<string | null>(null);
@@ -99,9 +157,25 @@ function App() {
     getSession();
   }, []);
 
+  const filteredTasks = tasks.filter((task) => {
+    if (!searchQuery.trim()) return true;
+
+    const query = searchQuery.toLowerCase();
+
+    if (query.startsWith('tag:')) {
+      const tagQuery = query.replace('tag:', '').trim();
+
+      return task.tags?.some(tag =>
+        tag.toLowerCase().includes(tagQuery)
+      );
+    }
+
+    return task.title.toLowerCase().includes(query);
+  });
+
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const handleSaveTask = async (title: string, desc: string) => {
+  const handleSaveTask = async (title: string, desc: string, tags: string[]) => {
       if (!userId) return;
 
       const { data, error } = await supabase
@@ -110,7 +184,8 @@ function App() {
           title: title, 
           description: desc, 
           status: 'backlog', 
-          user_id: userId 
+          user_id: userId,
+          tags, 
         }])
         .select(); // .select() returns the newly created row
 
@@ -135,7 +210,7 @@ function App() {
     }
 
     fetchTasks();
-  }, [userId]) // '[]' --> render once at launch. No more.
+  }, [userId]) // '[userId]' --> render whenever userID changes
 
 
   return (
@@ -177,6 +252,8 @@ function App() {
     <div id='genesis' style={{backgroundColor: "#878db0"}}>
       <div id='topbar'>
         <button style={{marginRight: '10px', padding: '5px'}} onClick={() => setIsModalOpen(true)}>Add New Task</button>
+        <input type="text" id="searchBar" placeholder="Search (try: tag:frontend)" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
+        />        
         <p style={{backgroundColor: "white", padding: "4px"}}>Guest</p>
       </div>
 
@@ -184,8 +261,8 @@ function App() {
         {columns.map((col) => (
           <Droppable key={col.id} id={col.id} title={col.title}>
             {
-              tasks.filter((task) => task.status === col.id).map((task) => (
-                <Draggable key={task.id} id={task.id} cardTitle={task.title} cardBody={task.description}></Draggable>
+              filteredTasks.filter((task) => task.status === col.id).map((task) => (
+                <Draggable key={task.id} id={task.id} cardTitle={task.title} cardBody={task.description} tags={task.tags} onDelete={handleDeleteTask}></Draggable>
               ))
             }
           </Droppable>
